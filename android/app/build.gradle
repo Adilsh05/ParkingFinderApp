@@ -73,18 +73,27 @@ def enableProguardInReleaseBuilds = false
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
 android {
+    // используем ext из root build.gradle
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
-    compileSdk rootProject.ext.compileSdkVersion
+    compileSdk = rootProject.ext.compileSdkVersion
 
     namespace "com.parkingfinderapp"
     defaultConfig {
-        applicationId "com.parkingfinderapp"
+        applicationId = "com.parkingfinderapp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+        multiDexEnabled true
+        ndk {
+            abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+        }
+        // Чтобы доступно было в BuildConfig
+        buildConfigField "boolean", "IS_NEW_ARCH_ENABLED", "false"
+        buildConfigField "boolean", "IS_HERMES_ENABLED", "false"
     }
+
     signingConfigs {
         debug {
             storeFile file('debug.keystore')
@@ -92,27 +101,42 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        release {
+            // заполните свои переменные при необходимости
+            // storeFile file(MY_RELEASE_STORE_FILE)
+            // storePassword MY_RELEASE_STORE_PASSWORD
+            // keyAlias MY_RELEASE_KEY_ALIAS
+            // keyPassword MY_RELEASE_KEY_PASSWORD
+        }
     }
+
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
             signingConfig signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
     }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
 }
-
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")
+        implementation 'com.yandex.android:maps.mobile:4.5.0-full'
+        implementation 'androidx.multidex:multidex:2.0.1'
+        implementation "androidx.appcompat:appcompat:1.7.0"
     } else {
         implementation jscFlavor
     }
